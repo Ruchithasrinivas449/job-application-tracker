@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Job Application Tracker</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <main class="container">
+    <header class="topbar">
+      <a class="brand" href="{{ url_for('index') }}">NextStep</a>
+      <span class="tagline">JOB APPLICATION TRACKER</span>
+    </header>
+
+    <section class="intro">
+      <p class="eyebrow">YOUR SEARCH, ORGANIZED</p>
+      <h1>Keep every opportunity<br><em>moving forward.</em></h1>
+      <p class="muted">Track applications, interviews, and next steps in one place.</p>
+    </section>
+
+    <section class="stats">
+      <article class="card">
+        <span class="label">TOTAL APPLICATIONS</span>
+        <strong>{{ applications|length }}</strong>
+      </article>
+      {% for status in statuses %}
+        <article class="card">
+          <span class="label">{{ status|upper }}</span>
+          <strong>{{ counts[status] }}</strong>
+        </article>
+      {% endfor %}
+    </section>
+
+    {% for category, message in get_flashed_messages(with_categories=true) %}
+      <div class="flash {{ category }}">{{ message }}</div>
+    {% endfor %}
+
+    <section class="columns">
+      <article class="card form-card">
+        <p class="eyebrow">NEW OPPORTUNITY</p>
+        <h2>Add an application</h2>
+
+        <form method="post" action="{{ url_for('add_application') }}" class="form">
+          <label>
+            Company *
+            <input name="company" required placeholder="Example: Acme Inc.">
+          </label>
+
+          <label>
+            Job title *
+            <input name="role" required placeholder="Example: Software Engineer">
+          </label>
+
+          <label>
+            Location
+            <input name="location" placeholder="Remote, New York, etc.">
+          </label>
+
+          <label>
+            Status
+            <select name="status">
+              {% for status in statuses %}
+                <option value="{{ status }}">{{ status }}</option>
+              {% endfor %}
+            </select>
+          </label>
+
+          <label>
+            Date
+            <input type="date" name="applied_date" value="{{ today }}" required>
+          </label>
+
+          <label>
+            Job posting URL
+            <input type="url" name="job_url" placeholder="https://...">
+          </label>
+
+          <label class="full">
+            Notes
+            <textarea name="notes" rows="3" placeholder="Contact, follow-up date, or other notes"></textarea>
+          </label>
+
+          <button class="button full" type="submit">Add application</button>
+        </form>
+      </article>
+
+      <section class="card list-card">
+        <div class="list-heading">
+          <div>
+            <p class="eyebrow">YOUR PIPELINE</p>
+            <h2>Applications</h2>
+          </div>
+        </div>
+
+        <form method="get" class="filters">
+          <input name="search" value="{{ search }}" placeholder="Search company, role, location">
+          <select name="status">
+            <option value="">All statuses</option>
+            {% for status in statuses %}
+              <option value="{{ status }}" {% if status_filter == status %}selected{% endif %}>
+                {{ status }}
+              </option>
+            {% endfor %}
+          </select>
+          <button class="button secondary" type="submit">Filter</button>
+        </form>
+
+        {% if applications %}
+          <div class="application-list">
+            {% for job in applications %}
+              <article class="job">
+                <div class="job-top">
+                  <div>
+                    <h3>{{ job.role }}</h3>
+                    <p class="company">{{ job.company }}{% if job.location %} · {{ job.location }}{% endif %}</p>
+                  </div>
+                  <span class="badge {{ job.status|lower }}">{{ job.status }}</span>
+                </div>
+
+                <p class="job-date">Date added: {{ job.applied_date }}</p>
+
+                {% if job.notes %}
+                  <p class="notes">{{ job.notes }}</p>
+                {% endif %}
+
+                <div class="job-actions">
+                  {% if job.job_url %}
+                    <a href="{{ job.job_url }}" target="_blank" rel="noopener noreferrer">View job posting ↗</a>
+                  {% endif %}
+
+                  <form method="post"
+                        action="{{ url_for('update_status', application_id=job.id) }}"
+                        class="status-form">
+                    <select name="status" aria-label="Update status">
+                      {% for status in statuses %}
+                        <option value="{{ status }}" {% if job.status == status %}selected{% endif %}>
+                          {{ status }}
+                        </option>
+                      {% endfor %}
+                    </select>
+                    <button class="button small" type="submit">Update</button>
+                  </form>
+
+                  <form method="post"
+                        action="{{ url_for('delete_application', application_id=job.id) }}">
+                    <button class="delete" type="submit">Delete</button>
+                  </form>
+                </div>
+              </article>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="empty">
+            <strong>No applications found</strong>
+            <p class="muted">Add an opportunity or change your search filters.</p>
+          </div>
+        {% endif %}
+      </section>
+    </section>
+
+    <footer>ONE STEP AT A TIME · YOU'VE GOT THIS</footer>
+  </main>
+</body>
+</html>
